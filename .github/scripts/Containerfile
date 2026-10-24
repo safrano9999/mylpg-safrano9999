@@ -19,8 +19,13 @@ RUN --mount=type=bind,from=sources,target=/tmp/sources \
     && chown node:node /data
 WORKDIR /opt/mylpg
 COPY requirements.txt ./
-RUN python3 -m pip install --no-cache-dir --root-user-action=ignore pip==26.2.2 \
-    && python3 -m pip install --only-binary=:all: --no-cache-dir --root-user-action=ignore -r requirements.txt \
+# PyYAML 6 has no CPython 3.15 musllinux wheel. Compile this dependency on the
+# GitHub runner; keep the compiler out of the finished runtime image.
+RUN apk add --no-cache yaml \
+    && apk add --no-cache --virtual .python-build-deps build-base yaml-dev \
+    && python3 -m pip install --no-cache-dir --root-user-action=ignore pip==26.2.2 \
+    && python3 -m pip install --only-binary=:all: --no-binary=PyYAML --no-cache-dir --root-user-action=ignore -r requirements.txt \
+    && apk del .python-build-deps \
     && python3 -c 'import shutil, certifi, pip._vendor.certifi; shutil.copyfile(certifi.where(), pip._vendor.certifi.where())'
 COPY . ./
 COPY --chmod=0755 runtime/entrypoint.sh /usr/local/bin/mylpg-http
