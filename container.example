@@ -1,0 +1,24 @@
+#CONTAINER-NAME
+CONTAINER_NAME=mylpg-safrano9999
+
+#container-command: image
+IMAGE=ghcr.io/safrano9999/mylpg-safrano9999:latest
+
+#default-preset: 127.0.0.1
+MYLPG_PUBLISH_HOST=127.0.0.1
+
+# Leave blank for access only from the Podman network. MCP is always 8000 internally.
+#container-port: MYLPG_MCP_PUBLISH_PORT 8000
+MYLPG_MCP_PUBLISH_PORT=
+
+# Leave blank for access only from the Podman network. WebUI is 8080 internally.
+#container-port: MYLPG_WEBUI_PUBLISH_PORT 8080
+MYLPG_WEBUI_PUBLISH_PORT=
+
+#default-preset: ${CONTAINER_NAME}-data:/data:Z
+MYLPG_VOLUMES=${CONTAINER_NAME}-data:/data:Z
+
+#repeat-group: ADDITIONAL_LINE suffix02 ADDITIONAL_LINE
+#repeat-freeform: ADDITIONAL_LINE
+ADDITIONAL_LINE=Pull=never
+ADDITIONAL_LINE_02=

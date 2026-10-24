@@ -1,0 +1,15 @@
+.env
+.env.*
+*.env
+config.conf
+container.conf
+build.conf
+*_config.conf
+*_container.conf
+*.container
+*-compose.yml
+docker-compose.yml
+data/
+__pycache__/
+*.pyc
+.pytest_cache/

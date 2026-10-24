@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1.7
+# Source of truth: SCRIPTS/githubactions. Generated copies are overwritten.
+FROM docker.io/library/node:26.12.1-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797 AS node-runtime
+FROM scratch AS sources
+ADD --checksum=sha256:6ca053a119fcb93b05104601f79611ce296a6a82eeb34376a02df2253a3bc850 \
+    https://github.com/astral-sh/python-build-standalone/releases/download/20261021/cpython-3.15.1%2B20261021-x86_64-unknown-linux-musl-install_only_stripped.tar.gz /python.tar.gz
+
+FROM docker.io/supercorp/supergateway:4.1.0@sha256:1938c43538a5308bce07d58028e9de00b7acfecb40b39b059b2f3931800ad910
+USER root
+RUN apk upgrade --no-cache && apk add --no-cache libffi libatomic \
+    && rm -rf /usr/local/lib/node_modules/npm
+COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-runtime /usr/local/lib/node_modules/npm/ /usr/local/lib/node_modules/npm/
+ENV PATH="/opt/python315/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    MYLPG_DATA_DIR=/data PIP_DISABLE_PIP_VERSION_CHECK=1
+RUN --mount=type=bind,from=sources,target=/tmp/sources \
+    mkdir -p /opt/python315 /data \
+    && tar -xzf /tmp/sources/python.tar.gz -C /opt/python315 --strip-components=1 \
+    && chown node:node /data
+WORKDIR /opt/mylpg
+COPY requirements.txt ./
+RUN python3 -m pip install --no-cache-dir --root-user-action=ignore pip==26.2.2 \
+    && python3 -m pip install --only-binary=:all: --no-cache-dir --root-user-action=ignore -r requirements.txt \
+    && python3 -c 'import shutil, certifi, pip._vendor.certifi; shutil.copyfile(certifi.where(), pip._vendor.certifi.where())'
+COPY . ./
+COPY --chmod=0755 runtime/entrypoint.sh /usr/local/bin/mylpg-http
+LABEL org.opencontainers.image.title="myLPG App & MCP" \
+      org.opencontainers.image.source="https://github.com/safrano9999/mylpg-safrano9999" \
+      org.opencontainers.image.licenses="MIT" \
+      io.safrano9999.nodejs.version="26.12.1" io.safrano9999.python.version="3.15.1" \
+      io.safrano9999.supergateway.version="4.1.0"
+USER node
+VOLUME ["/data"]
+EXPOSE 8000 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
+    CMD node -e 'fetch("http://127.0.0.1:8000/health", {signal: AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'
+ENTRYPOINT ["mylpg-http"]
+CMD []
